@@ -22,7 +22,7 @@ public class Main {
         if (p1.compare(p2)) {
             System.out.println("Property 1 is more exgghpensive.");
         } else {
-            System.out.println("Property 2 is more expensive.");
+            System.out.println("Property 2 is m;ore expensive.");
         }
     }
 }
