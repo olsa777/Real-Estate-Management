@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Real Estate System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  /* ──────────────── tokens ──────────────── */
+  :root {
+    --bg:          #0f1117;
+    --surface:     #1a1d27;
+    --surface-hi:  #232839;
+    --border:      #2e3345;
+    --accent:      #e8d5a3;
+    --accent-dim:  rgba(232,213,163,.15);
+    --text:        #e4e6ed;
+    --text-dim:    #7a7f94;
+    --red:         #e06c6c;
+    --red-dim:     rgba(224,108,108,.15);
+    --green:       #6ccc8f;
+    --green-dim:   rgba(108,204,143,.15);
+    --r:           10px;
+  }
+
+  /* ──────────────── reset ──────────────── */
+  *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+  html { font-size:16px; }
+  body {
+    font-family:'DM Sans', sans-serif;
+    background:#0a0b0e;
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  /* ──────────────── ambient bg ──────────────── */
+  body::before {
+    content:'';
+    position:fixed; inset:0; z-index:0;
+    background:
+      radial-gradient(ellipse 700px 500px at 15% 20%, rgba(232,213,163,.06) 0%, transparent 70%),
+      radial-gradient(ellipse 600px 600px at 80% 75%, rgba(108,204,143,.05) 0%, transparent 70%);
+    pointer-events:none;
+  }
+
+  /* ──────────────── layout ──────────────── */
+  .wrapper {
+    position:relative; z-index:1;
+    max-width:900px; margin:0 auto;
+    padding:48px 24px 80px;
+  }
+
+  /* ──────────────── header ──────────────── */
+  .header { text-align:center; margin-bottom:48px; }
+  .header h1 {
+    font-family:'DM Serif Display', serif;
+    font-size:2.6rem; font-weight:400;
+    letter-spacing:-.02em;
+    color:var(--text);
+  }
+  .header h1 em { color:var(--accent); font-style:italic; }
+  .header p { color:var(--text-dim); margin-top:8px; font-size:.92rem; }
+
+  /* ──────────────── card ──────────────── */
+  .card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--r);
+    padding:28px;
+    margin-bottom:24px;
+    backdrop-filter:blur(4px);
+  }
+  .card-title {
+    font-size:.78rem;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    color:var(--accent);
+    margin-bottom:18px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .card-title::before {
+    content:''; width:18px; height:1px;
+    background:var(--accent);
+  }
+
+  /* ──────────────── form ──────────────── */
+  .form-row {
+    display:grid;
+    grid-template-columns:1fr 140px auto;
+    gap:12px; align-items:end;
+  }
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-group label {
+    font-size:.8rem; color:var(--text-dim);
+    letter-spacing:.04em;
+  }
+  .form-group input {
+    background:var(--surface-hi);
+    border:1px solid var(--border);
+    border-radius:var(--r);
+    padding:10px 14px;
+    color:var(--text);
+    font-family:inherit; font-size:.92rem;
+    outline:none;
+    transition:border-color .2s;
+  }
+  .form-group input:focus { border-color:var(--accent); }
+  .form-group input::placeholder { color:var(--text-dim); }
+
+  /* ──────────────── buttons ──────────────── */
+  .btn {
+    font-family:inherit;
+    font-size:.85rem; font-weight:500;
+    border:none; border-radius:var(--r);
+    padding:10px 22px;
+    cursor:pointer;
+    transition:transform .15s, box-shadow .2s, background .2s;
+    white-space:nowrap;
+  }
+  .btn:active { transform:scale(.96); }
+
+  .btn-primary {
+    background:var(--accent); color:#0f1117;
+  }
+  .btn-primary:hover { box-shadow:0 0 18px rgba(232,213,163,.35); }
+
+  .btn-ghost {
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--text-dim);
+  }
+  .btn-ghost:hover { border-color:var(--text-dim); color:var(--text); }
+
+  .btn-danger {
+    background:var(--red-dim); color:var(--red);
+    border:1px solid rgba(224,108,108,.25);
+    padding:6px 12px; font-size:.8rem;
+  }
+  .btn-danger:hover { background:var(--red); color:#fff; }
+
+  .btn-edit {
+    background:var(--accent-dim); color:var(--accent);
+    border:1px solid rgba(232,213,163,.25);
+    padding:6px 12px; font-size:.8rem;
+  }
+  .btn-edit:hover { background:var(--accent); color:#0f1117; }
+
+  /* ──────────────── agency-id helper ──────────────── */
+  .agency-row {
+    display:flex; align-items:end; gap:12px;
+    margin-bottom:18px;
+  }
+  .agency-row .form-group { flex:1; }
+  .agency-note {
+    font-size:.75rem; color:var(--text-dim);
+    margin-top:6px;
+  }
+
+  /* ──────────────── table ──────────────── */
+  .table-wrap { overflow-x:auto; }
+  table {
+    width:100%; border-collapse:collapse;
+    font-size:.9rem;
+  }
+  thead th {
+    text-align:left;
+    font-size:.75rem; font-weight:600;
+    text-transform:uppercase; letter-spacing:.1em;
+    color:var(--text-dim);
+    padding:10px 12px;
+    border-bottom:1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom:1px solid var(--border);
+    transition:background .15s;
+  }
+  tbody tr:last-child { border-bottom:none; }
+  tbody tr:hover { background:var(--surface-hi); }
+  tbody td { padding:12px; }
+
+  .td-id {
+    font-variant-numeric:tabular-nums;
+    color:var(--accent); font-weight:600;
+    font-size:.82rem;
+  }
+  .td-addr { color:var(--text); }
+  .td-price {
+    color:var(--green); font-weight:500;
+    font-variant-numeric:tabular-nums;
+  }
+  .td-actions { display:flex; gap:6px; }
+
+  /* ──────────────── inline-edit row ──────────────── */
+  .edit-row td input {
+    background:var(--surface-hi);
+    border:1px solid var(--accent);
+    border-radius:6px;
+    padding:6px 10px;
+    color:var(--text);
+    font-family:inherit; font-size:.9rem;
+    width:100%;
+    outline:none;
+  }
+  .edit-row .td-actions { gap:6px; }
+
+  /* ──────────────── empty / toast ──────────────── */
+  .empty-msg {
+    color:var(--text-dim); font-size:.88rem;
+    padding:32px 0; text-align:center;
+    font-style:italic;
+  }
+
+  .toast {
+    position:fixed; bottom:28px; left:50%;
+    transform:translateX(-50%) translateY(100px);
+    background:var(--surface-hi);
+    border:1px solid var(--border);
+    border-radius:var(--r);
+    padding:12px 24px;
+    font-size:.88rem;
+    color:var(--text);
+    box-shadow:0 8px 32px rgba(0,0,0,.4);
+    transition:transform .3s cubic-bezier(.34,1.56,0,1);
+    z-index:999;
+    pointer-events:none;
+  }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+  .toast.success { border-color:rgba(108,204,143,.4); color:var(--green); }
+  .toast.error   { border-color:rgba(224,108,108,.4);  color:var(--red);   }
+
+  /* ──────────────── responsive ──────────────── */
+  @media (max-width:600px) {
+    .form-row { grid-template-columns:1fr; }
+    .header h1 { font-size:1.9rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── ambient toast ─── -->
+<div class="toast" id="toast"></div>
+
+<!-- ─── main ─── -->
+<div class="wrapper">
+
+  <!-- header -->
+  <header class="header">
+    <h1>Real <em>Estate</em> System</h1>
+    <p>Manage properties via your Spring Boot backend</p>
+  </header>
+
+  <!-- ADD PROPERTY ─── -->
+  <section class="card">
+    <div class="card-title">Add Property</div>
+
+    <div class="agency-row">
+      <div class="form-group">
+        <label>Agency ID <span style="color:var(--red)">*</span></label>
+        <input type="number" id="agencyId" placeholder="e.g. 1" />
+      </div>
+      <span class="agency-note" style="padding-bottom:6px;">
+        (must match an existing agency in the DB)
+      </span>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Address</label>
+        <input type="text" id="addAddress" placeholder="123 Main St" />
+      </div>
+      <div class="form-group">
+        <label>Price ($)</label>
+        <input type="number" id="addPrice" placeholder="250000" step="1000" />
+      </div>
+      <button class="btn btn-primary" onclick="addProperty()">Add</button>
+    </div>
+  </section>
+
+  <!-- PROPERTY LIST ─── -->
+  <section class="card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span>All Properties</span>
+      <button class="btn btn-ghost" onclick="fetchProperties()" style="padding:5px 14px;font-size:.8rem;">↻ Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Address</th>
+            <th>Price</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="4" class="empty-msg">No properties yet…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div><!-- /wrapper -->
+
+<!-- ─── script ─── -->
+<script>
+/* ══════════════════════════════════════════════
+   CONFIG – change BASE_URL if your Spring Boot
+   server runs on a different host / port.
+   ══════════════════════════════════════════════ */
+const BASE_URL = 'http://localhost:8080';
+
+/* ──── toast helper ──── */
+let toastTimer;
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + type;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+/* ──── FETCH all properties ──── */
+async function fetchProperties() {
+  try {
+    const res = await fetch(`${BASE_URL}/properties`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    renderTable(data);
+  } catch (e) {
+    toast('Could not reach the server – is it running?', 'error');
+  }
+}
+
+/* ──── render rows ──── */
+function renderTable(properties) {
+  const tbody = document.getElementById('tableBody');
+  if (!properties || properties.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty-msg">No properties yet…</td></tr>';
+    return;
+  }
+  tbody.innerHTML = properties.map(p => `
+    <tr id="row-${p.id}">
+      <td class="td-id">#${p.id}</td>
+      <td class="td-addr">${escHtml(p.address)}</td>
+      <td class="td-price">$${Number(p.price).toLocaleString()}</td>
+      <td class="td-actions">
+        <button class="btn btn-edit"  onclick="startEdit(${p.id}, '${escHtml(p.address).replace(/'/g,"\\'")}', ${p.price})">Edit</button>
+        <button class="btn btn-danger" onclick="deleteProperty(${p.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+/* ──── ADD ──── */
+async function addProperty() {
+  const agencyId = document.getElementById('agencyId').value.trim();
+  const address  = document.getElementById('addAddress').value.trim();
+  const price    = document.getElementById('addPrice').value.trim();
+
+  if (!agencyId || !address || !price) {
+    toast('Fill in all fields (Agency ID, Address, Price).', 'error');
+    return;
+  }
+
+  try {
+    const res = await fetch(`${BASE_URL}/properties?agencyId=${agencyId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address, price: parseFloat(price) })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    toast('Property added!');
+    document.getElementById('addAddress').value = '';
+    document.getElementById('addPrice').value   = '';
+    fetchProperties();
+  } catch (e) {
+    toast('Failed to add property.', 'error');
+  }
+}
+
+/* ──── DELETE ──── */
+async function deleteProperty(id) {
+  if (!confirm(`Delete property #${id}?`)) return;
+  try {
+    const res = await fetch(`${BASE_URL}/properties/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    toast(`Property #${id} deleted.`);
+    fetchProperties();
+  } catch (e) {
+    toast('Failed to delete.', 'error');
+  }
+}
+
+/* ──── INLINE EDIT ──── */
+function startEdit(id, address, price) {
+  const row = document.getElementById('row-' + id);
+  if (!row) return;
+  row.className = 'edit-row';
+  row.innerHTML = `
+    <td class="td-id">#${id}</td>
+    <td><input type="text"   id="edit-addr-${id}"  value="${escHtml(address)}" /></td>
+    <td><input type="number" id="edit-price-${id}" value="${price}" step="1000" /></td>
+    <td class="td-actions">
+      <button class="btn btn-edit"   onclick="saveEdit(${id})">Save</button>
+      <button class="btn btn-ghost"  onclick="fetchProperties()" style="padding:6px 12px;font-size:.8rem;">Cancel</button>
+    </td>`;
+}
+
+async function saveEdit(id) {
+  const addr  = document.getElementById('edit-addr-'  + id).value.trim();
+  const price = document.getElementById('edit-price-' + id).value.trim();
+  if (!addr || !price) { toast('Address and price are required.', 'error'); return; }
+
+  try {
+    const res = await fetch(`${BASE_URL}/properties/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address: addr, price: parseFloat(price) })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    toast(`Property #${id} updated!`);
+    fetchProperties();
+  } catch (e) {
+    toast('Failed to update.', 'error');
+  }
+}
+
+/* ──── tiny XSS helper ──── */
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+/* ──── auto-load on page ready ──── */
+fetchProperties();
+</script>
+</body>
+</html>
